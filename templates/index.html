@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Low-Bandwidth Image Preview Tool</title> <!-- new heading -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>Low-Bandwidth Image Preview Tool<h1>
+
+    <form method="POST" enctype="multipart/form-data" id="upload-form">
+        <label>Select Images:</label>
+        <input type="file" name="images" multiple required id="image-input">
+        <div id="selected-files"></div>
+
+        <div class="slider-container">
+            <label>ASCII Width: <span id="width-value">100</span></label>
+            <input type="range" name="width" min="50" max="200" value="100" id="width-slider">
+        </div>
+
+        <button type="submit">Convert</button>
+        <button type="button" id="clear-button">Clear</button>
+    </form>
+
+    {% if results %}
+        <h2>Processed Files:</h2>
+        <button onclick="window.location.href='{{ url_for('download_all') }}'">Download All as ZIP</button>
+        <ul id="ascii-list">
+        {% for result in results %}
+            <li>
+                <!-- ASCII preview -->
+                <div class="ascii-preview">
+                    <pre id="ascii-{{ loop.index }}">{{ result.preview }}</pre>
+                </div>
+
+                <!-- Row box with download, filename, copy -->
+                <div class="file-info-row">
+                    <div class="file-info-left">
+                        <span class="download-link">
+                            <a href="{{ url_for('download', filename=result.file) }}">Download</a>
+                        </span>
+                        <span class="file-name">{{ result.file }}</span>
+                    </div>
+                    <button type="button" class="copy-btn" data-target="ascii-{{ loop.index }}">Copy</button>
+                </div>
+            </li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+
+<script>
+    const slider = document.getElementById('width-slider');
+    const widthValue = document.getElementById('width-value');
+    const imageInput = document.getElementById('image-input');
+    const selectedFilesDiv = document.getElementById('selected-files');
+    const clearButton = document.getElementById('clear-button');
+    const asciiList = document.getElementById('ascii-list');
+
+    // Update slider label
+    slider.oninput = function() {
+        widthValue.textContent = this.value;
+    }
+
+    // Show selected file names
+    imageInput.addEventListener('change', () => {
+        const files = Array.from(imageInput.files).map(f => f.name);
+        selectedFilesDiv.innerHTML = files.length ? `<strong>Selected:</strong> ${files.join(', ')}` : '';
+    });
+
+    // Clear button
+    clearButton.addEventListener('click', () => {
+        imageInput.value = '';
+        selectedFilesDiv.innerHTML = '';
+        if(asciiList) asciiList.innerHTML = '';
+    });
+
+    // Copy to clipboard buttons
+    const copyButtons = document.querySelectorAll('.copy-btn');
+    copyButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-target');
+            const asciiText = document.getElementById(targetId).innerText;
+            navigator.clipboard.writeText(asciiText).then(() => {
+                btn.textContent = "Copied!";
+                setTimeout(() => btn.textContent = "Copy", 1500);
+            });
+        });
+    });
+</script>
+</body>
+</html>
